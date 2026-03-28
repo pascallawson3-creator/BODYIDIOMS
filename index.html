@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IdiomVault — Flashcards</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     ONBOARDING SCREEN — shown only on first visit
+═══════════════════════════════════════════════════════════ -->
+<div class="onboarding-overlay" id="onboarding">
+  <div class="onboarding-card">
+    <div class="onboarding-logo">IdiomVault <span>by BODY</span></div>
+    <p class="onboarding-sub">Master the language of native speakers.</p>
+
+    <div class="ob-field">
+      <label class="ob-label" for="obName">Your name</label>
+      <input class="ob-input" id="obName" type="text" maxlength="20"
+             placeholder="Enter your name…" autocomplete="given-name">
+    </div>
+
+    <div class="ob-field">
+      <label class="ob-label" for="obGoal">Your goal</label>
+      <select class="ob-select" id="obGoal">
+        <option value="">Choose a goal…</option>
+        <option value="everyday">Everyday English</option>
+        <option value="business">Business English</option>
+        <option value="academic">Academic English</option>
+        <option value="travel">Travel & Social</option>
+        <option value="fun">Just for fun</option>
+      </select>
+    </div>
+
+    <div class="ob-field">
+      <label class="ob-label" for="obLevel">Your level</label>
+      <select class="ob-select" id="obLevel">
+        <option value="">Choose your level…</option>
+        <option value="beginner">Beginner</option>
+        <option value="intermediate">Intermediate</option>
+        <option value="advanced">Advanced</option>
+        <option value="native">Near-native</option>
+      </select>
+    </div>
+
+    <button class="ob-submit" onclick="saveOnboarding()">Enter the Vault →</button>
+    <span class="ob-skip" onclick="skipOnboarding()">Skip for now</span>
+  </div>
+</div>
+
+<!-- ═══ NAVIGATION ═══ -->
+<nav class="nav">
+  <div class="nav-logo">IdiomVault <span>by BODY</span></div>
+  <div class="nav-links">
+    <a href="index.html"     class="nav-link active"><span class="nl-icon">🃏</span><span class="nl-text">Cards</span></a>
+    <a href="quiz.html"      class="nav-link"><span class="nl-icon">⚡</span><span class="nl-text">Quiz</span></a>
+    <a href="review.html"    class="nav-link"><span class="nl-icon">🔁</span><span class="nl-text">Review</span></a>
+    <a href="progress.html"  class="nav-link"><span class="nl-icon">📊</span><span class="nl-text">Progress</span></a>
+    <a href="challenge.html" class="nav-link"><span class="nl-icon">🧠</span><span class="nl-text">Challenge</span></a>
+  </div>
+  <div class="nav-xp">
+    <div class="nav-user-pill" id="navUser" style="display:none;">👤 <span id="navUserName"></span></div>
+    <div class="streak-pill" id="navStreak">🔥 0</div>
+    <div class="xp-pill"     id="navXP">⭐ 0 XP</div>
+  </div>
+</nav>
+
+<!-- ═══ XP POP ═══ -->
+<div class="xp-pop" id="xpPop">+10 XP</div>
+
+<!-- ═══ TOAST ═══ -->
+<div class="toast" id="toast"></div>
+
+<!-- ═══ PAGE ═══ -->
+<div class="page">
+  <div class="container">
+
+    <!-- Hero — greeting changes with user name -->
+    <div class="page-hero">
+      <h1 class="page-hero-title" id="heroTitle"><em>Flashcard</em> Mode</h1>
+      <p class="page-hero-sub" id="heroSub">
+        Tap any card to reveal its meaning
+        &nbsp;·&nbsp; <kbd>U</kbd> US &nbsp; <kbd>B</kbd> UK &nbsp; <kbd>R</kbd> Random
+      </p>
+    </div>
+
+    <!-- Stats strip -->
+    <div class="stat-strip">
+      <div class="stat-item">
+        <span class="stat-val" id="statTotal">198</span>
+        <span class="stat-lbl">Total</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-val" id="statLearned">0</span>
+        <span class="stat-lbl">Learned</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-val" id="statDifficult">0</span>
+        <span class="stat-lbl">Review</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-val" id="statPct">0%</span>
+        <span class="stat-lbl">Done</span>
+      </div>
+    </div>
+
+    <!-- ── Type filter tabs ── -->
+    <div class="filter-tabs" id="filterTabs">
+      <button class="filter-tab on"  data-type="All">All</button>
+      <button class="filter-tab"     data-type="idiom">Idiom</button>
+      <button class="filter-tab"     data-type="proverb">Proverb</button>
+      <button class="filter-tab"     data-type="slang">Slang</button>
+      <button class="filter-tab"     data-type="phrasal verb">Phrasal Verb</button>
+    </div>
+
+    <!-- ── Category scroll (genre / topic) ── -->
+    <div class="cat-scroll" id="catScroll">
+      <!-- filled dynamically from DATA cats -->
+    </div>
+
+    <!-- Deck progress -->
+    <div class="deck-info">
+      <span id="deckPos">Card 1 of 198</span>
+      <span id="deckPct">0% complete</span>
+    </div>
+    <div class="progress-track" style="margin-bottom:20px;">
+      <div class="progress-fill" id="deckProgressFill" style="width:0%"></div>
+    </div>
+
+    <!-- ── Flashcard ── -->
+    <div class="flashcard-wrap">
+      <div class="flashcard" id="flashcard" onclick="revealCard()">
+        <div class="card-top-bar" id="cardBar"></div>
+        <div class="card-inner">
+          <div class="card-meta-row">
+            <span class="card-num" id="cardNum">#001</span>
+            <span class="type-badge" id="cardType">idiom</span>
+          </div>
+          <div class="card-expr" id="cardExpr">Loading…</div>
+          <div class="card-tap-hint" id="tapHint">
+            <span>👆</span> Tap to reveal meaning
+          </div>
+
+          <!-- Revealed section -->
+          <div class="card-revealed" id="cardRevealed">
+            <div class="card-divider">
+              <div class="card-divider-line"></div>
+              <div class="card-divider-dot"></div>
+              <div class="card-divider-line"></div>
+            </div>
+            <div class="meaning-label">Meaning</div>
+            <div class="meaning-text" id="cardMeaning"></div>
+            <div class="meaning-label" style="margin-top:16px;">Example</div>
+            <div class="example-text" id="cardExample"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Audio bar: US / UK / Full read ── -->
+    <div class="audio-bar">
+      <button class="btn-audio" id="btnUS" onclick="speakCard('US')">
+        <span class="flag">🇺🇸</span> US Accent <kbd>U</kbd>
+      </button>
+      <button class="btn-audio" id="btnUK" onclick="speakCard('UK')">
+        <span class="flag">🇬🇧</span> UK Accent <kbd>B</kbd>
+      </button>
+      <button class="btn-audio-full" onclick="playFullCard()">
+        🎧 Full Read
+      </button>
+    </div>
+
+    <!-- ── Action buttons (after reveal) ── -->
+    <div class="card-actions" id="cardActions" style="display:none; margin-bottom:12px;">
+      <button class="btn btn-correct btn-lg" onclick="markKnown()">✓ I Know This <kbd>K</kbd></button>
+      <button class="btn btn-wrong   btn-lg" onclick="markDifficult()">↩ Review Again</button>
+    </div>
+
+    <!-- ── Navigation + Random + Share ── -->
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px;">
+      <button class="btn btn-ghost" onclick="prevCard()">← Previous</button>
+      <button class="btn btn-ghost" id="btnRandom" onclick="randomCard()">🎲 Random <kbd>R</kbd></button>
+      <button class="btn btn-ghost" onclick="nextCard()">Next →</button>
+    </div>
+
+    <!-- Share row -->
+    <div style="margin-bottom:48px;">
+      <button class="btn-share btn-full" onclick="shareCard()" style="width:100%;">
+        📤 Share this expression
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+/* ════════════════════════════════════════════════════════════
+   IdiomVault — index.html engine
+   Features: onboarding · category filters · audio US/UK/Full ·
+             random · share · XP · streak · localStorage
+════════════════════════════════════════════════════════════ */
+
+/* ── CONSTANTS ──────────────────────────────────────────── */
+const USER_KEY = 'iv3_user';
+
+/* Motivational messages (uses name) */
+const MOTIVATIONS = [
+  n => `Keep going, ${n}!`,
+  n => `You're on fire, ${n}!`,
+  n => `Level up, ${n}!`,
+  n => `Great work, ${n}!`,
+  n => `Stay sharp, ${n}!`,
+  n => `Impressive, ${n}!`,
+];
+
+/* ── STATE ──────────────────────────────────────────────── */
+let state      = getState();
+let deck       = [...DATA];
+let deckIdx    = 0;
+let revealed   = false;
+let activeType = 'All';
+let activeCat  = 'All';
+let speaking   = false;
+
+/* ── INIT ───────────────────────────────────────────────── */
+(function init() {
+  state = updateStreak(state);
+  saveState(state);
+  checkOnboarding();
+  buildCatScroll();
+  applyDeck();
+  renderNav();
+  renderStats();
+  renderCard();
+  setupFilterTabs();
+})();
+
+/* ── ONBOARDING ─────────────────────────────────────────── */
+function checkOnboarding() {
+  const user = getUser();
+  const overlay = document.getElementById('onboarding');
+  if (user) {
+    overlay.style.display = 'none';
+    applyUserGreeting(user);
+  } else {
+    overlay.style.display = 'flex';
+  }
+}
+
+function saveOnboarding() {
+  const name  = document.getElementById('obName').value.trim();
+  const goal  = document.getElementById('obGoal').value;
+  const level = document.getElementById('obLevel').value;
+  if (!name) {
+    document.getElementById('obName').focus();
+    return;
+  }
+  const user = { name, goal, level };
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+  const overlay = document.getElementById('onboarding');
+  overlay.classList.add('fade-out');
+  setTimeout(() => {
+    overlay.style.display = 'none';
+    overlay.classList.remove('fade-out');
+    applyUserGreeting(user);
+    showToast(`Welcome, ${name}! 🎉`);
+  }, 600);
+}
+
+function skipOnboarding() {
+  const overlay = document.getElementById('onboarding');
+  overlay.classList.add('fade-out');
+  setTimeout(() => {
+    overlay.style.display = 'none';
+    overlay.classList.remove('fade-out');
+  }, 500);
+}
+
+function getUser() {
+  try { return JSON.parse(localStorage.getItem(USER_KEY)); }
+  catch(e) { return null; }
+}
+
+function applyUserGreeting(user) {
+  if (!user || !user.name) return;
+  /* Personalized hero title */
+  const msgs = MOTIVATIONS;
+  const msg  = msgs[Math.floor(Math.random() * msgs.length)](user.name);
+  document.getElementById('heroTitle').innerHTML = `<em>${msg}</em>`;
+  /* Nav user pill */
+  document.getElementById('navUser').style.display = 'inline-flex';
+  document.getElementById('navUserName').textContent = user.name;
+}
+
+/* ── CATEGORY SCROLL ────────────────────────────────────── */
+function buildCatScroll() {
+  const cats   = ['All', ...new Set(DATA.map(d => d.cat).filter(Boolean))].sort((a,b) =>
+    a === 'All' ? -1 : b === 'All' ? 1 : a.localeCompare(b));
+  const scroll = document.getElementById('catScroll');
+  scroll.innerHTML = cats.map(c =>
+    `<button class="cat-chip${c==='All'?' on':''}" data-cat="${c}" onclick="setCat(this,'${c}')">${c}</button>`
+  ).join('');
+}
+
+function setCat(btn, cat) {
+  document.querySelectorAll('.cat-chip').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  activeCat = cat;
+  applyDeck();
+  renderCard();
+  updateDeckProgress();
+}
+
+/* ── FILTER TABS ─────────────────────────────────────────── */
+function setupFilterTabs() {
+  document.querySelectorAll('.filter-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('on'));
+      btn.classList.add('on');
+      activeType = btn.dataset.type;
+      applyDeck();
+      renderCard();
+      updateDeckProgress();
+    });
+  });
+}
+
+/* ── DECK LOGIC ─────────────────────────────────────────── */
+function applyDeck() {
+  deck = DATA.filter(d => {
+    const typeOk = activeType === 'All' || d.type === activeType;
+    const catOk  = activeCat  === 'All' || d.cat  === activeCat;
+    return typeOk && catOk;
+  });
+  deckIdx = Math.max(0, Math.min(deckIdx, deck.length - 1));
+}
+
+/* ── RENDER CARD ─────────────────────────────────────────── */
+function renderCard() {
+  if (!deck.length) {
+    document.getElementById('cardExpr').textContent = 'No cards in this category.';
+    return;
+  }
+  revealed = false;
+  const d   = deck[deckIdx];
+  const col = typeColor(d.type);
+
+  document.getElementById('cardBar').style.background = col;
+  document.getElementById('cardNum').textContent  = '#' + String(d.n).padStart(3,'0');
+  document.getElementById('cardExpr').textContent = '"' + d.expr + '"';
+
+  const badge = document.getElementById('cardType');
+  badge.textContent = d.type;
+  badge.className   = 'type-badge type-' + (d.type === 'phrasal verb' ? 'phrasal' : d.type);
+
+  document.getElementById('cardMeaning').textContent = d.meaning;
+  document.getElementById('cardExample').textContent = d.example;
+
+  document.getElementById('cardRevealed').classList.remove('show');
+  document.getElementById('tapHint').style.display    = 'flex';
+  document.getElementById('cardActions').style.display = 'none';
+
+  updateDeckProgress();
+
+  const fc = document.getElementById('flashcard');
+  fc.classList.remove('anim-popin');
+  void fc.offsetWidth;
+  fc.classList.add('anim-popin');
+}
+
+/* ── REVEAL ──────────────────────────────────────────────── */
+function revealCard() {
+  if (revealed) return;
+  revealed = true;
+  document.getElementById('cardRevealed').classList.add('show');
+  document.getElementById('tapHint').style.display    = 'none';
+  document.getElementById('cardActions').style.display = 'grid';
+}
+
+/* ── NAVIGATION ──────────────────────────────────────────── */
+function nextCard() {
+  deckIdx = (deckIdx + 1) % deck.length;
+  if (deckIdx === 0) showToast('🎉 Deck complete! Starting over.');
+  renderCard();
+}
+function prevCard() {
+  deckIdx = (deckIdx - 1 + deck.length) % deck.length;
+  renderCard();
+}
+function randomCard() {
+  if (deck.length <= 1) return;
+  let newIdx;
+  do { newIdx = Math.floor(Math.random() * deck.length); } while (newIdx === deckIdx);
+  deckIdx = newIdx;
+  /* spin emoji */
+  const btn = document.getElementById('btnRandom');
+  btn.classList.remove('anim-spin');
+  void btn.offsetWidth;
+  btn.classList.add('anim-spin');
+  renderCard();
+  showToast('🎲 Random card!');
+}
+
+/* ── MARK KNOWN ──────────────────────────────────────────── */
+function markKnown() {
+  const d     = deck[deckIdx];
+  const isNew = !state.learned.has(d.n);
+  state.learned.add(d.n);
+  state.difficult.delete(d.n);
+  if (isNew) {
+    state.xp += 10;
+    showXpPop('+10 XP');
+    /* motivate with name */
+    const user = getUser();
+    if (user) {
+      const msgs = ['Brilliant!','Well done!','Keep it up!','Excellent!','Mastered!'];
+      showToast(msgs[Math.floor(Math.random()*msgs.length)] + ' ✓');
+    } else {
+      showToast('✓ Marked as learned!');
+    }
+  } else {
+    showToast('✓ Already in your learned list!');
+  }
+  saveState(state);
+  renderNav();
+  renderStats();
+  setTimeout(() => nextCard(), 400);
+}
+
+/* ── MARK DIFFICULT ──────────────────────────────────────── */
+function markDifficult() {
+  const d = deck[deckIdx];
+  state.difficult.add(d.n);
+  state.learned.delete(d.n);
+  saveState(state);
+  renderStats();
+  showToast('↩ Added to Review list');
+  setTimeout(() => nextCard(), 400);
+}
+
+/* ── AUDIO ENGINE ────────────────────────────────────────── */
+let activeSpeakBtn = null;
+
+function speakCard(variant) {
+  const d = deck[deckIdx];
+  if (!d) return;
+  window.speechSynthesis.cancel();
+
+  /* clear previous active */
+  if (activeSpeakBtn) activeSpeakBtn.classList.remove('speaking');
+  const btn = variant === 'US' ? document.getElementById('btnUS') : document.getElementById('btnUK');
+  btn.classList.add('speaking');
+  activeSpeakBtn = btn;
+
+  const utterance    = new SpeechSynthesisUtterance(d.expr);
+  utterance.lang     = variant === 'US' ? 'en-US' : 'en-GB';
+  utterance.rate     = 0.82;
+  utterance.pitch    = 1;
+
+  function doSpeak() {
+    const voices = window.speechSynthesis.getVoices();
+    const voice  = voices.find(v => utterance.lang === 'en-US'
+      ? v.lang.startsWith('en-US') : v.lang.startsWith('en-GB'));
+    if (voice) utterance.voice = voice;
+    window.speechSynthesis.speak(utterance);
+  }
+
+  if (window.speechSynthesis.getVoices().length) {
+    doSpeak();
+  } else {
+    window.speechSynthesis.addEventListener('voiceschanged', doSpeak, { once: true });
+  }
+
+  utterance.onend = utterance.onerror = () => {
+    btn.classList.remove('speaking');
+    if (activeSpeakBtn === btn) activeSpeakBtn = null;
+  };
+
+  showToast(`🔊 ${variant === 'US' ? '🇺🇸 American' : '🇬🇧 British'} English`);
+}
+
+function playFullCard() {
+  const d = deck[deckIdx];
+  if (!d) return;
+  window.speechSynthesis.cancel();
+  if (activeSpeakBtn) { activeSpeakBtn.classList.remove('speaking'); activeSpeakBtn = null; }
+
+  /* Read expression → pause → meaning → pause → example */
+  const u1 = new SpeechSynthesisUtterance(d.expr);
+  u1.lang  = 'en-US'; u1.rate = 0.80;
+
+  const u2 = new SpeechSynthesisUtterance('Meaning: ' + d.meaning);
+  u2.lang  = 'en-US'; u2.rate = 0.88;
+
+  const u3 = new SpeechSynthesisUtterance('Example: ' + d.example);
+  u3.lang  = 'en-GB'; u3.rate = 0.88;
+
+  function getVoice(lang) {
+    return window.speechSynthesis.getVoices().find(v => v.lang.startsWith(lang)) || null;
+  }
+
+  function start() {
+    const voiceUS = getVoice('en-US');
+    const voiceUK = getVoice('en-GB');
+    if (voiceUS) { u1.voice = voiceUS; u2.voice = voiceUS; }
+    if (voiceUK) { u3.voice = voiceUK; }
+    window.speechSynthesis.speak(u1);
+    window.speechSynthesis.speak(u2);
+    window.speechSynthesis.speak(u3);
+  }
+
+  if (window.speechSynthesis.getVoices().length) { start(); }
+  else { window.speechSynthesis.addEventListener('voiceschanged', start, { once: true }); }
+
+  showToast('🎧 Playing full card…');
+}
+
+/* ── SHARE ───────────────────────────────────────────────── */
+function shareCard() {
+  const d = deck[deckIdx];
+  const text = `"${d.expr}"\n\nMeaning: ${d.meaning}\n\nExample: ${d.example}\n\nLearn more at IdiomVault`;
+  if (navigator.share) {
+    navigator.share({ title: 'IdiomVault — ' + d.expr, text, url: window.location.href })
+      .catch(() => copyToClipboard(text));
+  } else {
+    copyToClipboard(text);
+  }
+}
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text)
+    .then(() => showToast('📋 Copied to clipboard!'))
+    .catch(() => showToast('⚠️ Sharing not supported on this browser'));
+}
+
+/* ── DECK PROGRESS ───────────────────────────────────────── */
+function updateDeckProgress() {
+  const total          = deck.length;
+  const learnedInDeck  = deck.filter(d => state.learned.has(d.n)).length;
+  const pct            = total ? Math.round((learnedInDeck / total) * 100) : 0;
+  document.getElementById('deckPos').textContent = `Card ${deckIdx + 1} of ${total}`;
+  document.getElementById('deckPct').textContent = `${pct}% complete`;
+  document.getElementById('deckProgressFill').style.width = pct + '%';
+}
+
+/* ── RENDER STATS ────────────────────────────────────────── */
+function renderStats() {
+  const learnedCount = state.learned.size;
+  const pct          = Math.round((learnedCount / DATA.length) * 100);
+  document.getElementById('statTotal').textContent    = DATA.length;
+  document.getElementById('statLearned').textContent  = learnedCount;
+  document.getElementById('statDifficult').textContent= state.difficult.size;
+  document.getElementById('statPct').textContent      = pct + '%';
+  updateDeckProgress();
+}
+
+/* ── RENDER NAV ──────────────────────────────────────────── */
+function renderNav() {
+  document.getElementById('navStreak').textContent = '🔥 ' + state.streak;
+  document.getElementById('navXP').textContent     = '⭐ ' + state.xp + ' XP';
+}
+
+/* ── TOAST ───────────────────────────────────────────────── */
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ── XP POP ──────────────────────────────────────────────── */
+function showXpPop(msg) {
+  const el = document.getElementById('xpPop');
+  el.textContent = msg;
+  el.classList.remove('fly');
+  void el.offsetWidth;
+  el.classList.add('fly');
+}
+
+/* ── KEYBOARD ────────────────────────────────────────────── */
+document.addEventListener('keydown', e => {
+  const key = e.key;
+  if (key === 'ArrowRight' || key === ' ') {
+    e.preventDefault();
+    revealed ? nextCard() : revealCard();
+  }
+  if (key === 'ArrowLeft')                   { e.preventDefault(); prevCard(); }
+  if (key.toLowerCase() === 'u')             speakCard('US');
+  if (key.toLowerCase() === 'b')             speakCard('UK');
+  if (key.toLowerCase() === 'r')             randomCard();
+  if (key.toLowerCase() === 'k' && revealed) markKnown();
+  if (key.toLowerCase() === 'x' && revealed) markDifficult();
+});
+</script>
+</body>
+</html>

@@ -1,28 +1,18 @@
-# ─────────────────────────────────────────
-#  IdiomVault — Netlify Configuration
-#  Project type: Plain HTML / CSS / JS
-#  No build step required
-# ─────────────────────────────────────────
+# ─────────────────────────────────────────────────────────
+#  IdiomVault 2.0 — Netlify Config
+#  Plain HTML/CSS/JS — no build step required
+# ─────────────────────────────────────────────────────────
 
 [build]
-  # No build command needed for plain HTML
   publish = "."
 
-# ── Security & performance headers ────────
 [[headers]]
   for = "/*"
   [headers.values]
     X-Frame-Options        = "DENY"
     X-Content-Type-Options = "nosniff"
-    Referrer-Policy        = "strict-origin-when-cross-origin"
+    Cache-Control          = "public, max-age=0, must-revalidate"
 
-# ── Cache static assets ───────────────────
-[[headers]]
-  for = "/*.html"
-  [headers.values]
-    Cache-Control = "public, max-age=0, must-revalidate"
-
-# ── SPA fallback (future-proof if routing is added) ──
 [[redirects]]
   from   = "/*"
   to     = "/index.html"
